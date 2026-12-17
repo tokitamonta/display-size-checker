@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>表示サイズ・チェッカー｜上手いのに粗く見える、を確かめる</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f3ee;--card:#fff;--ink:#22201d;--sub:#6f6a61;--line:#e3ddd2;--acc:#b4552d}
+@media(prefers-color-scheme:dark){:root{--bg:#171512;--card:#221f1b;--ink:#f2ede4;--sub:#aaa196;--line:#3a352e;--acc:#e08a5f}}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}
+main{max-width:1080px;margin:auto;padding:28px 18px 56px}h1{font-size:clamp(24px,4vw,38px);line-height:1.3;margin:0 0 8px}.lead{color:var(--sub);margin:0 0 20px}
+.drop{border:2px dashed var(--line);border-radius:18px;background:var(--card);padding:26px;text-align:center;cursor:pointer}.drop.on{border-color:var(--acc)}
+button,input{font:inherit}button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}button.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0;align-items:center}.controls span{color:var(--sub);font-size:14px;margin-right:2px}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;overflow:hidden}
+.panel h2{font-size:16px;margin:0}.panel p{color:var(--sub);font-size:13px;margin:2px 0 12px}.stage{min-height:160px;display:flex;align-items:center;justify-content:flex-start;overflow-x:auto;background:repeating-conic-gradient(#00000008 0 25%,transparent 0 50%) 0 0/20px 20px;border-radius:12px;padding:12px}
+.stage img{max-width:none;height:auto;display:block;margin:auto;flex:none;box-shadow:0 4px 24px #0002}.note{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.note li{margin:4px 0}.cal{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px;overflow-x:auto}.cal h2{font-size:16px;margin:0 0 4px}.cal p{color:var(--sub);font-size:13px;margin:0 0 12px}.ruler{height:34px;border-left:2px solid var(--acc);border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);position:relative;background:repeating-linear-gradient(to right,transparent 0,transparent calc(10% - 1px),var(--line) calc(10% - 1px),var(--line) 10%)}.ruler span{position:absolute;inset:4px 0 auto;text-align:center;font-size:13px;color:var(--sub)}.small{font-size:13px;color:var(--sub)}#file{display:none}.flip img{transform:scaleX(-1)}.gray img{filter:grayscale(1)}.squint img{filter:blur(2px) grayscale(.4)}
+</style></head><body><main>
+<h1>表示サイズ・チェッカー</h1>
+<p class="lead">「上手いのに絵が粗く見える」は、描いた大きさと見られる大きさの差かもしれない。自分の絵を入れて、最終表示の大きさで確かめるための道具です。画像はこのページの外に送られません。</p>
+<label class="drop" id="drop">ここに画像をドロップ、またはクリックして選ぶ<input id="file" type="file" accept="image/*"></label>
+<div class="controls"><span>見方：</span>
+<button data-mode="" class="active">そのまま</button><button data-mode="flip">左右反転</button><button data-mode="gray">グレースケール</button><button data-mode="squint">目を細める（ぼかし）</button>
+<span style="margin-left:10px">倍率補正：</span><input id="scale" type="range" min="40" max="220" value="100"><span id="scaleVal">100%</span></div>
+<section class="cal"><h2>最初に実寸合わせ（1回だけ）</h2><p>下のバーの両端が、実物の定規でちょうど100mmになるよう「倍率補正」を動かしてください。スマホやiPadではCSSのmmと実寸がかなりずれるため、ここを合わせないと70mm表示が実物では約44mmほどになることがあります。合わせた倍率はこのブラウザに保存されます。</p><div class="ruler" id="ruler"><span>← 100mm →</span></div></section>
+<div class="grid" id="grid"></div>
+<section class="note"><p class="small">表示幅は、上の100mmバーで実寸合わせをした後に実寸へ近づきます。合わせていない状態ではCSSのmm指定による目安にすぎません。画面より大きいサイズは、枠の中で横にスクロールして確認できます（縮小してごまかしません）。</p></section>
+</main><script>
+const presets=[
+["スマホ（SNSで見られる大きさ）","幅 約70mm。縮小で密度が上がって見える側。",70],
+["iPad 11インチ級（描く側）","幅 約160mm。非Pro iPadで描くときの見え方に近い目安。",160],
+["B5 印刷","幅 182mm。マンガ・同人誌の実寸確認用。",182],
+["サムネイル","幅 約32mm。一覧で目に止まるか、明暗が残るか。",32]];
+const grid=document.getElementById('grid');
+let src='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="650"><rect width="900" height="650" fill="#e9dfd2"/><circle cx="450" cy="270" r="150" fill="#c98a5e"/><circle cx="395" cy="245" r="18" fill="#222"/><circle cx="505" cy="245" r="18" fill="#222"/><path d="M380 350 Q450 400 520 350" stroke="#222" stroke-width="10" fill="none"/><path d="M250 650 Q450 430 650 650Z" fill="#546a7a"/><text x="450" y="90" text-anchor="middle" font-size="42" font-family="sans-serif" fill="#333">サンプル画像</text></svg>`);
+function render(){const s=document.getElementById('scale').value/100;document.getElementById('scaleVal').textContent=Math.round(s*100)+'%';document.getElementById('ruler').style.width=(100*s)+'mm';try{localStorage.setItem('displaySizeCheckerScale',document.getElementById('scale').value)}catch(e){}
+grid.innerHTML=presets.map(([t,d,w])=>`<article class="panel"><h2>${t}</h2><p>${d}</p><div class="stage"><img src="${src}" style="width:${w*s}mm" alt=""></div></article>`).join('');}
+const file=document.getElementById('file'),drop=document.getElementById('drop');
+function load(f){if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{src=r.result;render()};r.readAsDataURL(f)}
+file.onchange=()=>load(file.files[0]);
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',ev=>load(ev.dataTransfer.files[0]));
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-mode]').forEach(x=>x.classList.remove('active'));b.classList.add('active');grid.className='grid '+b.dataset.mode});
+try{const saved=localStorage.getItem('displaySizeCheckerScale');if(saved)document.getElementById('scale').value=saved}catch(e){}
+document.getElementById('scale').oninput=render;render();
+</script></body></html>
